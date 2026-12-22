@@ -1,0 +1,198 @@
+version: 2.1
+
+# Trigger from the CircleCI UI or API with run-benchmark: true; ordinary pushes run nothing.
+# Per tool, a main job runs `check` at the target's base revision and saves the caches its CI would, and a PR job
+# restores them and runs the op once at the target's revision. Compare the PR jobs' "Measured" steps.
+parameters:
+  run-benchmark:
+    type: boolean
+    default: false
+  target:
+    description: A target with a sample from benchmarks/targets.json
+    type: enum
+    enum: [jetcaster-head, jetchat-range-2026-03, jetnews-pr-1675, jetchat-pr-1737]
+    default: jetchat-pr-1737
+  op:
+    type: enum
+    enum: [format, check]
+    default: format
+  compose-rules:
+    type: boolean
+    default: false
+
+executors:
+  android:
+    parameters:
+      resource-class:
+        type: string
+        default: large
+    docker:
+      - image: cimg/android:2026.12.1
+    resource_class: << parameters.resource-class >>
+    environment:
+      # The samples build with JDK 17 in their own CI; the image defaults to 21.
+      JAVA_HOME: /usr/lib/jvm/java-1.17.0-openjdk-amd64
+      COMPOSE_RULES: << pipeline.parameters.compose-rules >>
+      BENCH_RESOURCE_CLASS: << parameters.resource-class >>
+
+commands:
+  use-jdk17:
+    steps:
+      - run: echo 'export PATH="$JAVA_HOME/bin:$PATH"' >> "$BASH_ENV"
+  prepare:
+    parameters:
+      which:
+        type: enum
+        enum: [base, revision]
+      tool:
+        type: enum
+        enum: [dprint, spotless]
+    steps:
+      - run:
+          name: Check out compose-samples at the target's << parameters.which >>
+          command: benchmarks/circleci.sh checkout << pipeline.parameters.target >> << parameters.which >> << parameters.tool >>
+  measure:
+    parameters:
+      tool:
+        type: enum
+        enum: [dprint, spotless]
+    steps:
+      - run:
+          name: Measured
+          command: benchmarks/circleci.sh run << pipeline.parameters.target >> << parameters.tool >> << pipeline.parameters.op >>
+      - store_artifacts:
+          path: .bench/results
+
+jobs:
+  dprint-main:
+    executor: android
+    steps:
+      - checkout
+      - use-jdk17
+      # Downloads only, shared across pipelines: the plugin build's dependencies, ktlint and rulesets.
+      - restore_cache:
+          keys:
+            - bench-dprint-downloads-v1-{{ checksum "gradle/libs.versions.toml" }}
+            - bench-dprint-downloads-v1-
+      - run: benchmarks/circleci.sh setup
+      - prepare:
+          which: base
+          tool: dprint
+      - run: benchmarks/circleci.sh run << pipeline.parameters.target >> dprint check
+      - save_cache:
+          key: bench-dprint-downloads-v1-{{ checksum "gradle/libs.versions.toml" }}
+          paths:
+            - ~/.gradle/caches/modules-2
+            - ~/.gradle/wrapper
+            - ~/.m2/repository
+      # What a project's CI would save from main: dprint's plugins and incremental state, the plugin's classpath cache
+      # and the Maven local repository. Keyed by workflow so the PR job gets exactly this run's state.
+      - save_cache:
+          key: bench-dprint-main-{{ .Environment.CIRCLE_WORKFLOW_ID }}
+          paths:
+            - ~/.cache/dprint
+            - ~/.cache/dprint-plugin-ktlint
+            - ~/.m2/repository
+      # Stand-ins for a released plugin and an installed dprint.
+      - persist_to_workspace:
+          root: .
+          paths:
+            - .bench/bin
+            - ktlint-plugin/build/dist
+
+  dprint-pr:
+    parameters:
+      resource-class:
+        type: string
+    executor:
+      name: android
+      resource-class: << parameters.resource-class >>
+    steps:
+      - checkout
+      - use-jdk17
+      - attach_workspace:
+          at: .
+      - prepare:
+          which: revision
+          tool: dprint
+      - restore_cache:
+          keys:
+            - bench-dprint-main-{{ .Environment.CIRCLE_WORKFLOW_ID }}
+      - measure:
+          tool: dprint
+
+  spotless-main:
+    executor: android
+    steps:
+      - checkout
+      - use-jdk17
+      # Downloads only, shared across pipelines; the build cache comes from this workflow's main run alone.
+      - restore_cache:
+          keys:
+            - bench-spotless-downloads-v1-{{ checksum "benchmarks/targets.json" }}
+            - bench-spotless-downloads-v1-
+      - prepare:
+          which: base
+          tool: spotless
+      - run: benchmarks/circleci.sh run << pipeline.parameters.target >> spotless check
+      - save_cache:
+          key: bench-spotless-downloads-v1-{{ checksum "benchmarks/targets.json" }}
+          paths:
+            - ~/.gradle/caches/modules-2
+            - ~/.gradle/wrapper
+      # What compose-samples' build-sample.yml caches: Gradle's dependency caches, its build cache and the wrapper.
+      - save_cache:
+          key: bench-spotless-main-{{ .Environment.CIRCLE_WORKFLOW_ID }}
+          paths:
+            - ~/.gradle/caches/modules-2
+            - ~/.gradle/caches/jars-9
+            - ~/.gradle/caches/build-cache-1
+            - ~/.gradle/wrapper
+
+  spotless-pr:
+    parameters:
+      resource-class:
+        type: string
+      gradle-heap:
+        description: Replaces the samples' -Xmx5120m when set, for machines with less memory
+        type: string
+        default: ""
+    executor:
+      name: android
+      resource-class: << parameters.resource-class >>
+    environment:
+      BENCH_GRADLE_HEAP: << parameters.gradle-heap >>
+    steps:
+      - checkout
+      - use-jdk17
+      - prepare:
+          which: revision
+          tool: spotless
+      - restore_cache:
+          keys:
+            - bench-spotless-main-{{ .Environment.CIRCLE_WORKFLOW_ID }}
+      - measure:
+          tool: spotless
+
+workflows:
+  benchmark:
+    when: << pipeline.parameters.run-benchmark >>
+    jobs:
+      - dprint-main
+      - dprint-pr:
+          name: dprint-pr-<< matrix.resource-class >>
+          requires: [dprint-main]
+          matrix:
+            parameters:
+              resource-class: [medium, large]
+      - spotless-main
+      - spotless-pr:
+          name: spotless-pr-large
+          resource-class: large
+          requires: [spotless-main]
+      # The samples' ci-gradle.properties asks for a 5 GiB Gradle heap, more than medium's 4 GiB.
+      - spotless-pr:
+          name: spotless-pr-medium
+          resource-class: medium
+          gradle-heap: 3g
+          requires: [spotless-main]

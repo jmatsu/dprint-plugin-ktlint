@@ -1,0 +1,44 @@
+name: Release
+
+# Tags are bare versions (0.1.0), as plugins.dprint.dev expects: https://plugins.dprint.dev/<owner>/ktlint-<tag>.json
+# resolves to this repository's release asset plugin.json.
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Check the tag matches the plugin version
+        run: |
+          version=$(./gradlew -q :ktlint-plugin:properties --property version | sed -n 's/^version: //p')
+          [[ "$version" == "$GITHUB_REF_NAME" ]] || { echo "tag $GITHUB_REF_NAME != plugin version $version" >&2; exit 1; }
+
+      - run: ./gradlew build :ktlint-plugin:test -PmavenIntegrationTest
+
+      - name: Build plugin.json pointing at this release
+        run: ./gradlew :ktlint-plugin:pluginJson -PpluginZipUrl="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/dprint-plugin-ktlint.zip"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dist=ktlint-plugin/build/dist
+          checksum=$(sha256sum "$dist/plugin.json" | cut -d' ' -f1)
+          url="https://plugins.dprint.dev/${GITHUB_REPOSITORY_OWNER}/ktlint-$GITHUB_REF_NAME.json@$checksum"
+          notes=$(printf 'Add to your dprint config:\n\n```json\n{\n  "plugins": [\n    "%s"\n  ]\n}\n```\n\nRequires Java 17+ on PATH.\n' "$url")
+          gh release create "$GITHUB_REF_NAME" "$dist/plugin.json" "$dist/dprint-plugin-ktlint.zip" \
+            --title "$GITHUB_REF_NAME" --notes "$notes" --generate-notes

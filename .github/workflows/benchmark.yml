@@ -1,0 +1,65 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Comma-separated target names from benchmarks/targets.json, or all"
+        default: all
+      tools:
+        description: "dprint, dprint-ktlint2, spotless-ktlint-only, dprint-compose, dprint-ktlint2-compose, spotless-compose, spotless-as-is"
+        default: dprint,dprint-ktlint2,spotless-ktlint-only,dprint-compose,dprint-ktlint2-compose,spotless-compose,spotless-as-is
+      ops:
+        description: "check, format"
+        default: check,format
+      runs:
+        description: "Measured runs per command"
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+
+      # The samples build with JDK 17 in their own CI.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: 17
+
+      # Only downloads are cached: Gradle distributions, Spotless's ktlint, the plugin's ktlint engines. Measured runs
+      # start from the same state either way, since run.sh primes every checkout before measuring.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .bench/cache/gradle-home/caches/modules-2
+            .bench/cache/gradle-home/wrapper
+            .bench/cache/m2
+            .bench/compose-samples.git
+          key: bench-${{ hashFiles('benchmarks/targets.json', 'gradle/libs.versions.toml') }}
+          restore-keys: bench-
+
+      - name: Run benchmark
+        env:
+          TARGETS: ${{ inputs.targets }}
+          TOOLS: ${{ inputs.tools }}
+          OPS: ${{ inputs.ops }}
+          RUNS: ${{ inputs.runs }}
+        run: benchmarks/run.sh --targets "$TARGETS" --tools "$TOOLS" --ops "$OPS" --runs "$RUNS"
+
+      - name: Summary
+        if: always()
+        run: |
+          report=$(ls -d .bench/results/*/ | tail -1)report.md
+          [ -f "$report" ] && cat "$report" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: benchmark-results
+          path: .bench/results/

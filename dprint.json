@@ -1,0 +1,24 @@
+{
+  "lineWidth": 140,
+  "googleJavaFormat": {
+    "style": "aosp"
+  },
+  "shfmt": {
+    "useTabs": false,
+    "indentWidth": 2,
+    "switchCaseIndent": true
+  },
+  "excludes": [
+    "**/build/**"
+  ],
+  "plugins": [
+    "./ktlint-plugin/build/dist/plugin.json",
+    "https://plugins.dprint.dev/sargunv/google-java-format-0.1.0.json@168697c8e19478c6492a5f9117d163f6241b26010d04946f8441a9236616486e",
+    "https://plugins.dprint.dev/json-0.28.3.wasm",
+    "https://plugins.dprint.dev/markdown-0.31.1.wasm",
+    "https://plugins.dprint.dev/toml-0.11.3.wasm",
+    "https://plugins.dprint.dev/g-plane/pretty_yaml-v0.6.0.wasm",
+    "https://plugins.dprint.dev/ruff-0.12.8.wasm",
+    "https://plugins.dprint.dev/shfmt-0.4.0.wasm"
+  ]
+}

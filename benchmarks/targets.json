@@ -1,0 +1,63 @@
+{
+  "repository": "https://github.com/android/compose-samples.git",
+  "targets": [
+    {
+      "name": "head",
+      "description": "main at 2026-12-04, whole tree",
+      "kind": "full",
+      "revision": "924e1b5587f54f1a8b48c39aee0f30c2f503f97d"
+    },
+    {
+      "name": "range-2026-03",
+      "description": "pulling main from 2026-02-26 to 2026-12-04: 270 commits, 133 .kt/.kts files, ~9.7k lines",
+      "kind": "incremental",
+      "base": "99f4fb41298871e0fad7f293eb5c4886ef7280bb",
+      "revision": "924e1b5587f54f1a8b48c39aee0f30c2f503f97d"
+    },
+    {
+      "name": "pr-1675",
+      "description": "#1675 Migrate Jetnews to Navigation 3: 31 .kt/.kts files, ~2.3k lines",
+      "kind": "incremental",
+      "base": "1bf1c20f126d453aba6f8fdd4f0e28e61b199419",
+      "revision": "120496ebe13f746344e3481488f6827e656820a2"
+    },
+    {
+      "name": "pr-1737",
+      "description": "#1737 Fix Jetchat backstack test: 1 .kt file",
+      "kind": "incremental",
+      "base": "0bc770fd28510b5a16395349e7281f11386ac82f",
+      "revision": "31b80f99881f2e070250eb2795eda84b860e6a64"
+    },
+    {
+      "name": "jetcaster-head",
+      "description": "Jetcaster alone (the largest sample) at main 2026-12-04, whole sample",
+      "kind": "full",
+      "sample": "Jetcaster",
+      "revision": "924e1b5587f54f1a8b48c39aee0f30c2f503f97d"
+    },
+    {
+      "name": "jetchat-range-2026-03",
+      "description": "Jetchat alone (the most changed sample) pulling main from 2026-02-26 to 2026-12-04: 38 .kt/.kts files, ~6.2k lines",
+      "kind": "incremental",
+      "sample": "Jetchat",
+      "base": "99f4fb41298871e0fad7f293eb5c4886ef7280bb",
+      "revision": "924e1b5587f54f1a8b48c39aee0f30c2f503f97d"
+    },
+    {
+      "name": "jetnews-pr-1675",
+      "description": "#1675 in JetNews alone, the only sample it changes: 31 .kt/.kts files, ~2.3k lines",
+      "kind": "incremental",
+      "sample": "JetNews",
+      "base": "1bf1c20f126d453aba6f8fdd4f0e28e61b199419",
+      "revision": "120496ebe13f746344e3481488f6827e656820a2"
+    },
+    {
+      "name": "jetchat-pr-1737",
+      "description": "#1737 in Jetchat alone, the only sample it changes: 1 .kt file",
+      "kind": "incremental",
+      "sample": "Jetchat",
+      "base": "0bc770fd28510b5a16395349e7281f11386ac82f",
+      "revision": "31b80f99881f2e070250eb2795eda84b860e6a64"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+[versions]
+kotlin = "2.5.0"
+ktlint1 = "1.8.0"
+ktlint2 = "2.0.0"
+kotlinx-serialization = "1.13.0"
+maven-resolver = "2.0.27"
+slf4j = "2.0.20"
+shadow = "9.6.1"
+licensee = "1.14.1"
+dprint-process-plugin-kotlin = "0.1.0-SNAPSHOT"
+
+[libraries]
+dprint-process-plugin-kotlin = { module = "io.github.jmatsu:dprint-process-plugin-kotlin", version.ref = "dprint-process-plugin-kotlin" }
+# Compile-time APIs of the engine adapters and test fixtures; users pick the ktlint version at runtime.
+ktlint1-rule-engine = { module = "com.pinterest.ktlint:ktlint-rule-engine", version.ref = "ktlint1" }
+ktlint1-rule-engine-core = { module = "com.pinterest.ktlint:ktlint-rule-engine-core", version.ref = "ktlint1" }
+ktlint1-cli-ruleset-core = { module = "com.pinterest.ktlint:ktlint-cli-ruleset-core", version.ref = "ktlint1" }
+ktlint1-ruleset-standard = { module = "com.pinterest.ktlint:ktlint-ruleset-standard", version.ref = "ktlint1" }
+ktlint2-rule-engine = { module = "io.github.ktlint.core:ktlint-rule-engine", version.ref = "ktlint2" }
+ktlint2-rule-engine-core = { module = "io.github.ktlint.core:ktlint-rule-engine-core", version.ref = "ktlint2" }
+ktlint2-cli-ruleset-core = { module = "io.github.ktlint.core:ktlint-cli-ruleset-core", version.ref = "ktlint2" }
+ktlint2-ruleset-standard = { module = "io.github.ktlint.core:ktlint-ruleset-standard", version.ref = "ktlint2" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
+maven-resolver-supplier = { module = "org.apache.maven.resolver:maven-resolver-supplier-mvn3", version.ref = "maven-resolver" }
+slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+licensee = { id = "app.cash.licensee", version.ref = "licensee" }
