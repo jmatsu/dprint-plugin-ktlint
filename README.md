@@ -12,7 +12,7 @@ The plugin is a plain JVM process that speaks dprint's process plugin protocol d
     "ktlintVersion": "1.8.0", // default 2.0.0
     "codeStyle": "ktlint_official", // or intellij_idea / android_studio
     "rulesets": [
-      "io.nlopez.compose.rules:ktlint:0.7.0", // Maven coordinates, resolved with runtime deps
+      "io.nlopez.compose.rules:ktlint:0.6.10", // Maven coordinates; 0.6.x targets ktlint 1.x, 0.7.x ktlint 2.x
       "/abs/path/to/custom-rules.jar" // or an absolute path / ~/...
     ],
     "rules": {
